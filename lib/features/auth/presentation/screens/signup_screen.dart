@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'login_screen.dart';
 import '../../../../core/network/api_service.dart';
 
@@ -11,7 +12,7 @@ class SignupScreen extends StatefulWidget {
 }
 
 class _SignupScreenState extends State<SignupScreen> {
-
+  final _name = TextEditingController();
   final _username = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
@@ -20,14 +21,13 @@ class _SignupScreenState extends State<SignupScreen> {
   bool loading = false;
 
   Future<void> signupUser() async {
-
-    if (_username.text.trim().isEmpty ||
+    if (_name.text.trim().isEmpty ||
+        _username.text.trim().isEmpty ||
         _email.text.trim().isEmpty ||
-        _password.text.trim().isEmpty) {
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please fill all fields")),
-      );
+        _password.text.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Please fill all fields")));
       return;
     }
 
@@ -36,11 +36,11 @@ class _SignupScreenState extends State<SignupScreen> {
     });
 
     try {
-
       await ApiService.instance.signup(
-        userName: _username.text.trim(),
+        name: _name.text.trim(),
+        username: _username.text.trim(),
         email: _email.text.trim(),
-        password: _password.text.trim(),
+        password: _password.text,
       );
 
       if (!mounted) return;
@@ -53,7 +53,9 @@ class _SignupScreenState extends State<SignupScreen> {
         barrierDismissible: false,
         builder: (BuildContext context) {
           return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
             title: Column(
               children: [
                 const Icon(Icons.check_circle, color: Colors.green, size: 64),
@@ -69,7 +71,10 @@ class _SignupScreenState extends State<SignupScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text("Credentials:", style: TextStyle(fontWeight: FontWeight.bold)),
+                const Text(
+                  "Credentials:",
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(12),
@@ -83,7 +88,10 @@ class _SignupScreenState extends State<SignupScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           const Text("Student ID: "),
-                          Text(studentId, style: const TextStyle(fontWeight: FontWeight.bold)),
+                          Text(
+                            studentId,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
                         ],
                       ),
                       const Divider(),
@@ -91,7 +99,10 @@ class _SignupScreenState extends State<SignupScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           const Text("Password: "),
-                          Text(password, style: const TextStyle(fontWeight: FontWeight.bold)),
+                          Text(
+                            password,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
                         ],
                       ),
                     ],
@@ -102,9 +113,15 @@ class _SignupScreenState extends State<SignupScreen> {
                   width: double.infinity,
                   child: OutlinedButton.icon(
                     onPressed: () {
-                      Clipboard.setData(ClipboardData(text: "Student ID: $studentId\nPassword: $password"));
+                      Clipboard.setData(
+                        ClipboardData(
+                          text: "Student ID: $studentId\nPassword: $password",
+                        ),
+                      );
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text("Credentials copied to clipboard")),
+                        const SnackBar(
+                          content: Text("Credentials copied to clipboard"),
+                        ),
                       );
                     },
                     icon: const Icon(Icons.copy),
@@ -124,7 +141,7 @@ class _SignupScreenState extends State<SignupScreen> {
                 onPressed: () {
                   Navigator.of(context).pop(); // Close dialog
                   // Stay on Admin Dashboard - assuming it's the previous screen or can be popped to it
-                  Navigator.of(context).pop(); 
+                  Navigator.of(context).pop();
                 },
                 child: const Text("NO"),
               ),
@@ -142,7 +159,6 @@ class _SignupScreenState extends State<SignupScreen> {
         },
       );
     } catch (e) {
-
       if (!mounted) return;
 
       String message = "Signup failed";
@@ -151,24 +167,20 @@ class _SignupScreenState extends State<SignupScreen> {
         message = "User already exists. Please login.";
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
-      );
-
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
     } finally {
-
       if (mounted) {
         setState(() {
           loading = false;
         });
       }
-
     }
   }
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
@@ -196,118 +208,93 @@ class _SignupScreenState extends State<SignupScreen> {
                   mainAxisSize: MainAxisSize.min,
 
                   children: [
-
                     Image.asset(
                       'assets/avanthi.png',
-                      height: 96,
+                      height: 100,
                       fit: BoxFit.contain,
-                    ),
-
-                    const SizedBox(height: 12),
-
+                    ).animate().fadeIn(duration: 600.ms).scale(delay: 200.ms),
+                    const SizedBox(height: 16),
                     const Text(
                       'Create Account',
                       style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
                       ),
-                    ),
-
-                    const SizedBox(height: 16),
-
+                    ).animate().fadeIn(delay: 300.ms).slideY(begin: 0.2),
+                    const SizedBox(height: 24),
+                    TextField(
+                      controller: _name,
+                      decoration: const InputDecoration(
+                        labelText: 'Student Name',
+                        prefixIcon: Icon(Icons.badge_outlined),
+                      ),
+                    ).animate().fadeIn(delay: 400.ms).slideX(begin: -0.1),
+                    const SizedBox(height: 12),
                     TextField(
                       controller: _username,
                       decoration: const InputDecoration(
-                        labelText: 'Username',
+                        labelText: 'Username (ID)',
                         prefixIcon: Icon(Icons.person_outline),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.all(Radius.circular(16)),
-                        ),
                       ),
-                    ),
-
+                    ).animate().fadeIn(delay: 500.ms).slideX(begin: 0.1),
                     const SizedBox(height: 12),
-
                     TextField(
                       controller: _email,
-                      keyboardType: TextInputType.emailAddress,
                       decoration: const InputDecoration(
-                        labelText: 'Email',
-                        prefixIcon: Icon(Icons.alternate_email),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.all(Radius.circular(16)),
-                        ),
+                        labelText: 'Email Address',
+                        prefixIcon: Icon(Icons.email_outlined),
                       ),
-                    ),
-
+                    ).animate().fadeIn(delay: 600.ms).slideX(begin: -0.1),
                     const SizedBox(height: 12),
-
                     TextField(
                       controller: _password,
                       obscureText: obscure,
-
                       decoration: InputDecoration(
                         labelText: 'Password',
                         prefixIcon: const Icon(Icons.lock_outline),
-
                         suffixIcon: IconButton(
-                          onPressed: () {
-                            setState(() {
-                              obscure = !obscure;
-                            });
-                          },
+                          onPressed: () => setState(() => obscure = !obscure),
                           icon: Icon(
-                            obscure
-                                ? Icons.visibility
-                                : Icons.visibility_off,
+                            obscure ? Icons.visibility : Icons.visibility_off,
                           ),
                         ),
-
-                        border: const OutlineInputBorder(
-                          borderRadius: BorderRadius.all(Radius.circular(16)),
-                        ),
                       ),
-                    ),
-
-                    const SizedBox(height: 16),
-
+                    ).animate().fadeIn(delay: 700.ms).slideX(begin: 0.1),
+                    const SizedBox(height: 24),
                     SizedBox(
                       width: double.infinity,
-
                       child: FilledButton(
                         onPressed: loading ? null : signupUser,
-
                         child: loading
                             ? const SizedBox(
                                 height: 20,
                                 width: 20,
                                 child: CircularProgressIndicator(
+                                  color: Colors.white,
                                   strokeWidth: 2,
                                 ),
                               )
                             : const Text('Create Account'),
                       ),
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    SizedBox(
-                      width: double.infinity,
-
-                      child: OutlinedButton(
-                        onPressed: () {
-
-                          Navigator.of(context).pushReplacement(
-                            MaterialPageRoute(
-                              builder: (_) => const LoginScreen(),
-                            ),
-                          );
-
-                        },
-                        child: const Text('Back to Login'),
+                    ).animate().fadeIn(delay: 800.ms).scale(delay: 900.ms),
+                    const SizedBox(height: 12),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(
+                            builder: (_) => const LoginScreen(),
+                          ),
+                        );
+                      },
+                      child: const Text(
+                        'Back to Login',
+                        style: TextStyle(
+                          color: Color(0xFFE53935),
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-
+                    ).animate().fadeIn(delay: 1000.ms),
                   ],
                 ),
               ),

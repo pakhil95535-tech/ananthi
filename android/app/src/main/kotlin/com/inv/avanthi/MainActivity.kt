@@ -1,4 +1,4 @@
-package com.example.avanthi
+package com.inv.avanthi
 
 import io.flutter.embedding.android.FlutterActivity
 

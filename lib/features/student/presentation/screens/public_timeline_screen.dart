@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:video_player/video_player.dart';
 import '../../data/models/video.dart';
 import '../../data/models/text_model.dart';
@@ -33,15 +34,15 @@ class _PublicTimelineScreenState extends State<PublicTimelineScreen> {
       final videos = await ApiService.instance.getPublicVideos();
       final textsData = await ApiService.instance.getAllTexts();
       final List<TextModel> texts = (textsData).map((e) => TextModel.fromJson(e)).toList();
-      
+
       // Filter videos and images
       final List<Video> onlyVideos = videos.where((v) => !v.isImage).toList();
       final List<Video> onlyImages = videos.where((v) => v.isImage).toList();
 
       if (mounted) {
         setState(() {
-          // Playback sequence: 1. TextFiles, 2. Videos, 3. Images
-          _items = [...texts, ...onlyVideos, ...onlyImages];
+          // Playback sequence: 1. TextFiles, 2. Images, 3. Videos
+          _items = [...texts, ...onlyImages, ...onlyVideos];
           _loading = false;
           if (_items.isNotEmpty) {
             _playCurrent();
@@ -62,7 +63,7 @@ class _PublicTimelineScreenState extends State<PublicTimelineScreen> {
     if (_items.isEmpty) return;
 
     final current = _items[_currentIndex];
-    
+
     _timer?.cancel();
     _timer = null;
 
@@ -82,11 +83,10 @@ class _PublicTimelineScreenState extends State<PublicTimelineScreen> {
           _videoPlayerController = _nextVideoController;
           _nextVideoController = null;
           _nextVideoUrl = null;
-          
+
           if (_videoPlayerController!.value.isInitialized) {
             _videoPlayerController!.play();
           } else {
-            // Add a timeout for preloaded initialization
             Timer(const Duration(seconds: 15), () {
               if (mounted && _videoPlayerController != null && !_videoPlayerController!.value.isInitialized) {
                 _next();
@@ -96,23 +96,24 @@ class _PublicTimelineScreenState extends State<PublicTimelineScreen> {
               if (mounted) setState(() => _videoPlayerController!.play());
             }).catchError((_) {
               _next();
+              return null;
             });
           }
         } else {
           _videoPlayerController?.dispose();
           _videoPlayerController = VideoPlayerController.networkUrl(Uri.parse(current.url));
-          
-          // Play immediately when ready, but add a timeout to skip if stuck
+
           Timer(const Duration(seconds: 15), () {
-             if (mounted && _videoPlayerController != null && !_videoPlayerController!.value.isInitialized) {
-                _next();
-             }
+            if (mounted && _videoPlayerController != null && !_videoPlayerController!.value.isInitialized) {
+              _next();
+            }
           });
 
           _videoPlayerController!.initialize().then((_) {
             if (mounted) setState(() => _videoPlayerController!.play());
           }).catchError((e) {
             _next();
+            return null;
           });
         }
 
@@ -121,36 +122,28 @@ class _PublicTimelineScreenState extends State<PublicTimelineScreen> {
         controller.addListener(_videoListener);
       }
     }
-    
+
     _preloadNext();
     setState(() {});
   }
 
   void _videoListener() {
     final controller = _videoPlayerController;
-    if (mounted && 
-        controller != null && 
-        controller.value.isInitialized) {
-      
-      // Skip if position reaches duration
+    if (mounted && controller != null && controller.value.isInitialized) {
       if (controller.value.position >= controller.value.duration) {
         _next();
       }
-      
-      // Auto-skip if buffering for too long (e.g. 20 seconds of no movement while supposed to play)
-      // This is handled by initialization timeout for now, but could be enhanced
     }
   }
 
   void _preloadNext() {
     if (_items.isEmpty) return;
-    
+
     final nextIndex = (_currentIndex + 1) % _items.length;
     final nextItem = _items[nextIndex];
 
     if (nextItem is Video) {
       if (!nextItem.isImage) {
-        // Preload video
         if (_nextVideoUrl != nextItem.url) {
           _nextVideoController?.dispose();
           _nextVideoUrl = nextItem.url;
@@ -158,7 +151,6 @@ class _PublicTimelineScreenState extends State<PublicTimelineScreen> {
             ..initialize().catchError((_) {});
         }
       } else {
-        // Pre-cache image
         precacheImage(NetworkImage(nextItem.url), context);
         _nextVideoController?.dispose();
         _nextVideoController = null;
@@ -193,67 +185,113 @@ class _PublicTimelineScreenState extends State<PublicTimelineScreen> {
       backgroundColor: Colors.black,
       body: Stack(
         children: [
-          // Media content
+          // Media content with animations
           Center(
-            child: _buildMediaContent(),
+            key: ValueKey(_currentIndex),
+            child: _buildMediaContent()
+                .animate()
+                .fadeIn(duration: 800.ms)
+                .scale(begin: const Offset(1.05, 1.05), end: const Offset(1, 1), curve: Curves.easeOut),
           ),
-          // Back button
+          
+          // Modern Overlay - Header
           Positioned(
-            top: 40,
-            left: 20,
+            top: 0,
+            left: 0,
+            right: 0,
             child: Container(
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.5),
-                shape: BoxShape.circle,
+              padding: const EdgeInsets.fromLTRB(20, 50, 20, 40),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.black87, Colors.transparent],
+                ),
               ),
-              child: IconButton(
-                icon: const Icon(Icons.arrow_back, color: Colors.white, size: 30),
-                onPressed: () => Navigator.of(context).pop(),
+              child: Row(
+                children: [
+                   Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: IconButton(
+                      icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ).animate().fadeIn(delay: 200.ms).slideX(begin: -0.2),
+                  const SizedBox(width: 16),
+                  const Text(
+                    'Public Timeline',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.5,
+                    ),
+                  ).animate().fadeIn(delay: 300.ms).slideX(begin: -0.2),
+                ],
               ),
             ),
           ),
-          // Progress bar at bottom
+
+          // Progress indicators at top
           if (_items.isNotEmpty && !_loading)
             Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              child: LinearProgressIndicator(
-                value: (_currentIndex + 1) / _items.length,
-                backgroundColor: Colors.white.withValues(alpha: 0.21),
-                color: Theme.of(context).primaryColor,
-                minHeight: 4,
+              top: 45,
+              left: 20,
+              right: 20,
+              child: Row(
+                children: List.generate(_items.length, (index) {
+                  return Expanded(
+                    child: Container(
+                      height: 3,
+                      margin: const EdgeInsets.symmetric(horizontal: 2),
+                      decoration: BoxDecoration(
+                        color: index == _currentIndex
+                            ? Colors.white
+                            : index < _currentIndex
+                                ? Colors.white.withValues(alpha: 0.5)
+                                : Colors.white.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  );
+                }),
               ),
-            ),
-          // Error/Loading states
+            ).animate().fadeIn(delay: 500.ms),
+
+          // Loading/Error indicators
           if (_loading)
-            const Center(child: CircularProgressIndicator(color: Colors.white)),
+            const Center(child: CircularProgressIndicator(color: Colors.white70)),
           if (_error != null)
             Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
+              child: Container(
+                padding: const EdgeInsets.all(32),
+                margin: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(32),
+                  border: Border.all(color: Colors.white12),
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    const Icon(Icons.error_outline_rounded, color: Colors.white30, size: 64),
+                    const SizedBox(height: 24),
                     Text(
                       _error!,
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 16),
-                    ElevatedButton(
+                    const SizedBox(height: 32),
+                    FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black),
                       onPressed: _fetchMedia,
-                      child: const Text('Retry'),
+                      child: const Text('Try Again'),
                     ),
                   ],
                 ),
-              ),
-            ),
-          if (!_loading && _error == null && _items.isEmpty)
-            const Center(
-              child: Text(
-                'No media available in public timeline',
-                style: TextStyle(color: Colors.white),
               ),
             ),
         ],
@@ -263,7 +301,6 @@ class _PublicTimelineScreenState extends State<PublicTimelineScreen> {
 
   Widget _buildMediaContent() {
     if (_items.isEmpty) return const SizedBox();
-
     final current = _items[_currentIndex];
 
     if (current is TextModel) {
@@ -271,13 +308,14 @@ class _PublicTimelineScreenState extends State<PublicTimelineScreen> {
         width: double.infinity,
         height: double.infinity,
         color: _parseColor(current.backgroundColor),
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-        alignment: Alignment.topCenter,
+        padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 100),
+        alignment: Alignment.center,
         child: _DynamicScaledText(
           text: current.content,
           style: TextStyle(
             color: _parseColor(current.textColor),
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w900,
+            letterSpacing: -1,
           ),
         ),
       );
@@ -286,14 +324,10 @@ class _PublicTimelineScreenState extends State<PublicTimelineScreen> {
         return Image.network(
           current.url,
           fit: BoxFit.contain,
-          errorBuilder: (context, error, stackTrace) => const Icon(
-            Icons.broken_image,
-            color: Colors.white,
-            size: 64,
-          ),
+          errorBuilder: (_, __, ___) => const Icon(Icons.broken_image, color: Colors.white24, size: 64),
           loadingBuilder: (context, child, loadingProgress) {
             if (loadingProgress == null) return child;
-            return const CircularProgressIndicator(color: Colors.white);
+            return const CircularProgressIndicator(color: Colors.white24);
           },
         );
       } else {
@@ -303,7 +337,7 @@ class _PublicTimelineScreenState extends State<PublicTimelineScreen> {
             child: VideoPlayer(_videoPlayerController!),
           );
         } else {
-          return const CircularProgressIndicator(color: Colors.white);
+          return const CircularProgressIndicator(color: Colors.white24);
         }
       }
     }
@@ -313,12 +347,9 @@ class _PublicTimelineScreenState extends State<PublicTimelineScreen> {
   Color _parseColor(String colorHex) {
     try {
       String hex = colorHex.replaceAll('#', '').toUpperCase();
-      if (hex.length == 6) {
-        hex = 'FF$hex';
-      }
+      if (hex.length == 6) hex = 'FF$hex';
       return Color(int.parse(hex, radix: 16));
     } catch (e) {
-      // Return contrasting defaults if parsing fails
       return colorHex.toLowerCase().contains('text') ? Colors.black : Colors.white;
     }
   }
@@ -327,21 +358,16 @@ class _PublicTimelineScreenState extends State<PublicTimelineScreen> {
 class _DynamicScaledText extends StatelessWidget {
   final String text;
   final TextStyle style;
-
-  const _DynamicScaledText({
-    required this.text,
-    required this.style,
-  });
+  const _DynamicScaledText({required this.text, required this.style});
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         double minFontSize = 4;
-        double maxFontSize = 100; // Capping max font size for better readability
+        double maxFontSize = 120;
         double fontSize = minFontSize;
 
-        // Binary search for the best font size with higher precision
         for (int i = 0; i < 15; i++) {
           double mid = (minFontSize + maxFontSize) / 2;
           if (_checkIfFits(mid, constraints)) {
@@ -354,22 +380,20 @@ class _DynamicScaledText extends StatelessWidget {
 
         return Text(
           text,
-          style: style.copyWith(fontSize: fontSize, height: 1.2),
+          style: style.copyWith(fontSize: fontSize, height: 1.1),
           textAlign: TextAlign.center,
-        );
+        ).animate().scale(begin: const Offset(0.9, 0.9), duration: 1000.ms, curve: Curves.easeOutBack);
       },
     );
   }
 
   bool _checkIfFits(double fontSize, BoxConstraints constraints) {
     final textPainter = TextPainter(
-      text: TextSpan(text: text, style: style.copyWith(fontSize: fontSize, height: 1.2)),
+      text: TextSpan(text: text, style: style.copyWith(fontSize: fontSize, height: 1.1)),
       textDirection: TextDirection.ltr,
       textAlign: TextAlign.center,
     );
     textPainter.layout(maxWidth: constraints.maxWidth);
-    // Add a small safety buffer (5px) to ensure no clipping
-    return textPainter.height <= (constraints.maxHeight - 5);
+    return textPainter.height <= (constraints.maxHeight - 20);
   }
 }
-

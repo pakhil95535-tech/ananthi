@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:animated_splash_screen/animated_splash_screen.dart';
 import 'login_screen.dart';
@@ -26,13 +27,24 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _checkLoginStatus() async {
     final token = await SessionService.instance.getToken();
     if (token != null && token.isNotEmpty) {
+      if (kDebugMode) print('SplashScreen: Found token.');
+      _isLoggedIn = true; // Assume logged in if token exists
+      
+      // Attempt verification in background, but don't block login if it's just a network error
       try {
-        await ApiService.instance.me();
-        _isLoggedIn = true;
-      } catch (_) {
-        await SessionService.instance.clear();
-        _isLoggedIn = false;
+        await ApiService.instance.getVideoCount();
+        if (kDebugMode) print('SplashScreen: Session verified!');
+      } catch (e) {
+        if (kDebugMode) print('SplashScreen: Verification failed (might be offline): $e');
+        if (e is ApiException && (e.statusCode == 401 || e.statusCode == 403)) {
+          if (kDebugMode) print('SplashScreen: Unauthorized, clearing token.');
+          await SessionService.instance.clear();
+          _isLoggedIn = false;
+        }
       }
+    } else {
+      if (kDebugMode) print('SplashScreen: No token found.');
+      _isLoggedIn = false;
     }
     setState(() {
       _isLoading = false;
@@ -41,43 +53,67 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     if (_isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    return AnimatedSplashScreen(
-      duration: 3000,
-      splashIconSize: 250,
-      splash: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Image.asset(
-              'assets/avanthi.png',
-              width: 200,
-              fit: BoxFit.contain,
-            )
-                .animate()
-                .fadeIn(duration: 1000.ms, curve: Curves.easeIn)
-                .scale(
-                  begin: const Offset(0.7, 0.7),
-                  end: const Offset(1.0, 1.0),
-                  duration: 1000.ms,
-                  curve: Curves.elasticOut,
-                )
-                .shimmer(
-                  delay: 1200.ms,
-                  duration: 1800.ms,
-                  color: Colors.white54,
-                ),
-          ],
-        ),
+    return Scaffold(
+      body: Stack(
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Colors.white,
+                  theme.colorScheme.primary.withValues(alpha: 0.05),
+                ],
+              ),
+            ),
+          ),
+          Center(
+            child: AnimatedSplashScreen(
+              duration: 3000,
+              splashIconSize: 300,
+              splash: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Image.asset(
+                        'assets/avanthi.png',
+                        width: 240,
+                        fit: BoxFit.contain,
+                      )
+                      .animate(
+                        onPlay: (controller) =>
+                            controller.repeat(reverse: true),
+                      )
+                      .scale(
+                        begin: const Offset(1, 1),
+                        end: const Offset(1.05, 1.05),
+                        duration: 2000.ms,
+                        curve: Curves.easeInOut,
+                      )
+                      .animate()
+                      .fadeIn(duration: 800.ms)
+                      .shimmer(
+                        delay: 1000.ms,
+                        duration: 2000.ms,
+                        color: Colors.white60,
+                      ),
+                ],
+              ),
+              nextScreen: _isLoggedIn
+                  ? const HomeDashboardScreen()
+                  : const LoginScreen(),
+              splashTransition: SplashTransition.fadeTransition,
+              backgroundColor: Colors.transparent,
+            ),
+          ),
+        ],
       ),
-      nextScreen: _isLoggedIn ? const HomeDashboardScreen() : const LoginScreen(),
-      splashTransition: SplashTransition.fadeTransition,
-      backgroundColor: Colors.white,
     );
   }
 }

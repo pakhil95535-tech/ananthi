@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../features/student/presentation/screens/home_dashboard_screen.dart';
 import '../../features/student/presentation/screens/upload_asset_screen.dart';
 import '../../features/student/presentation/screens/assets_screen.dart';
@@ -14,101 +15,159 @@ class AppDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
+    final textTheme = Theme.of(context).textTheme;
+
     return Drawer(
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Container(
-                    width: 96,
-                    height: 96,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        colors: [
-                          primary.withValues(alpha: 0.12),
-                          const Color(0xFFFFEBEE),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.08),
-                          blurRadius: 20,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Image.asset(
-                        'assets/avanthi.png',
-                        fit: BoxFit.contain,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Avanthi Engineering College',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ],
-              ),
+      backgroundColor: Colors.white,
+      elevation: 0,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.only(
+          topRight: Radius.circular(20),
+          bottomRight: Radius.circular(20),
+        ),
+      ),
+      child: Column(
+        children: [
+          // Simplified Header
+          Container(
+            padding: const EdgeInsets.fromLTRB(24, 60, 24, 24),
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: primary.withValues(alpha: 0.03),
+              border: Border(bottom: BorderSide(color: Colors.grey.shade100)),
             ),
-            const Divider(height: 1),
-            _tile(context, Icons.home_outlined, 'Home Screen', () async {
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => const HomeDashboardScreen()),
-                (route) => false,
-              );
-            }),
-            _tile(
-              context,
-              Icons.cloud_upload_outlined,
-              'Upload Files',
-              () async {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const UploadAssetScreen()),
+            child: Row(
+              children: [
+                Image.asset(
+                  'assets/avanthi.png',
+                  height: 70,
+                  fit: BoxFit.contain,
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+              children: [
+                _tile(
+                  context,
+                  Icons.dashboard_outlined,
+                  'Home Dashboard',
+                  () async {
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(
+                        builder: (_) => const HomeDashboardScreen(),
+                      ),
+                      (route) => false,
+                    );
+                  },
+                ),
+                _sectionTitle('Content Management'),
+                _tile(
+                  context,
+                  Icons.cloud_upload_outlined,
+                  'Upload Files',
+                  () async {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const UploadAssetScreen(),
+                      ),
+                    );
+                  },
+                ),
+                _tile(
+                  context,
+                  Icons.video_library_outlined,
+                  'My Videos',
+                  () async {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const AssetsScreen()),
+                    );
+                  },
+                ),
+                _tile(
+                  context,
+                  Icons.description_outlined,
+                  'My Text Files',
+                  () async {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const TextFilesScreen(),
+                      ),
+                    );
+                  },
+                ),
+                _sectionTitle('Account'),
+                _tile(
+                  context,
+                  Icons.person_outline_rounded,
+                  'My Profile',
+                  () async {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                    );
+                  },
+                ),
+                _tile(
+                  context,
+                  Icons.shield_outlined,
+                  'Privacy & Security',
+                  () async {
+                    final url = Uri.parse(
+                      'https://www.invtechnologies.in/privacypolicy.html',
+                    );
+                    if (await canLaunchUrl(url)) {
+                      await launchUrl(
+                        url,
+                        mode: LaunchMode.externalApplication,
+                      );
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          const Divider(height: 1),
+          _tile(context, Icons.logout_rounded, 'Logout', () async {
+            final scaffoldMsg = ScaffoldMessenger.of(context);
+            try {
+              await ApiService.instance.logout();
+              if (navigatorKey.currentState != null) {
+                navigatorKey.currentState!.pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  (route) => false,
                 );
-              },
-            ),
-            _tile(context, Icons.video_library_outlined, 'My Videos', () async {
-              Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const AssetsScreen()));
-            }),
-            _tile(context, Icons.text_snippet_outlined, 'My Text Files', () async {
-              Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const TextFilesScreen()));
-            }),
-            _tile(context, Icons.person_outline, 'Profile', () async {
-              Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const ProfileScreen()));
-            }),
-            const Spacer(),
-            const Divider(height: 1),
-            _tile(context, Icons.logout, 'Logout', () async {
-              final scaffoldMsg = ScaffoldMessenger.of(context);
-              try {
-                await ApiService.instance.logout();
-                if (navigatorKey.currentState != null) {
-                  navigatorKey.currentState!.pushAndRemoveUntil(
-                    MaterialPageRoute(builder: (_) => const LoginScreen()),
-                    (route) => false,
-                  );
-                }
-              } catch (e) {
-                scaffoldMsg.showSnackBar(SnackBar(content: Text(e.toString())));
               }
-            }),
-          ],
+            } catch (e) {
+              scaffoldMsg.showSnackBar(SnackBar(content: Text(e.toString())));
+            }
+          }),
+          const SizedBox(height: 12),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+      child: Text(
+        title.toUpperCase(),
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          color: Colors.grey.shade500,
+          letterSpacing: 1.2,
         ),
       ),
     );
@@ -121,13 +180,16 @@ class AppDrawer extends StatelessWidget {
     Future<void> Function() onTap,
   ) {
     return ListTile(
-      leading: Icon(icon),
-      title: Text(title),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      leading: Icon(icon, color: Colors.grey.shade700, size: 22),
+      title: Text(
+        title,
+        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+      ),
       onTap: () {
         Navigator.of(context).pop();
-        Future.microtask(() async {
-          await onTap();
-        });
+        Future.microtask(() => onTap());
       },
     );
   }

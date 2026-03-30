@@ -1,6 +1,5 @@
-
 class ApiConfig {
-  static const String baseUrl = 'https://mediastack-1.onrender.com';
+  static const String baseUrl = 'https://backend-jx4l.onrender.com';
 
   // Endpoints
   static const String texts = '/api/texts';

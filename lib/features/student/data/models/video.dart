@@ -4,7 +4,12 @@ class Video {
   final String url;
   final bool isImage;
 
-  Video({this.id, required this.title, required this.url, this.isImage = false});
+  Video({
+    this.id,
+    required this.title,
+    required this.url,
+    this.isImage = false,
+  });
 
   factory Video.fromJson(Map<String, dynamic> json) {
     final title = (json['title'] ?? json['name'] ?? 'Untitled').toString();
@@ -19,7 +24,8 @@ class Video {
 
     // Basic heuristic to detect images if backend doesn't provide a type
     final lowerUrl = thumb.toLowerCase();
-    final isImg = lowerUrl.endsWith('.jpg') ||
+    final isImg =
+        lowerUrl.endsWith('.jpg') ||
         lowerUrl.endsWith('.jpeg') ||
         lowerUrl.endsWith('.png') ||
         lowerUrl.endsWith('.webp') ||

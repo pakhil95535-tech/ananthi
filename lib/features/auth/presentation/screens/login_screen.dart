@@ -1,6 +1,7 @@
 import 'package:avanthi/features/student/presentation/screens/home_dashboard_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/network/api_service.dart';
 import '../../../admin/presentation/screens/admin_dashboard_screen.dart';
@@ -23,6 +24,33 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        automaticallyImplyLeading: false,
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: TextButton.icon(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const PublicTimelineScreen()),
+                );
+              },
+              icon: const Icon(Icons.public_rounded, size: 20),
+              label: const Text(
+                'Public View',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFFE53935),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+              ),
+            ),
+          ),
+        ],
+      ),
       resizeToAvoidBottomInset: true,
       body: SafeArea(
         child: SingleChildScrollView(
@@ -49,63 +77,40 @@ class _LoginScreenState extends State<LoginScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Image.asset(
-                          'assets/avanthi.png',
-                          height: 149,
-                          fit: BoxFit.contain,
-                        ),
-                        const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          child: OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                            ),
-                            onPressed: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const PublicTimelineScreen(),
-                                ),
-                              );
-                            },
-                            child: const Text(
-                              'View Public Timeline',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
+                              'assets/avanthi.png',
+                              height: 120,
+                              fit: BoxFit.contain,
+                            )
+                            .animate()
+                            .fadeIn(duration: 600.ms)
+                            .scale(delay: 200.ms),
                         const SizedBox(height: 24),
                         const Text(
                           'Sign In',
                           style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
                           ),
-                        ),
-                        const SizedBox(height: 6),
+                        ).animate().fadeIn(delay: 300.ms).slideY(begin: 0.2),
+                        const SizedBox(height: 8),
                         Text(
                           'Securely manage and upload your media.',
-                          style: TextStyle(color: Colors.grey.shade700),
-                        ),
-                        const SizedBox(height: 16),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 15,
+                          ),
+                        ).animate().fadeIn(delay: 400.ms).slideY(begin: 0.2),
+                        const SizedBox(height: 32),
                         TextField(
                           controller: _userController,
                           decoration: const InputDecoration(
                             labelText: 'Username',
                             prefixIcon: Icon(Icons.person_outline),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.all(
-                                Radius.circular(16),
-                              ),
-                            ),
                           ),
-                        ),
-                        const SizedBox(height: 12),
+                        ).animate().fadeIn(delay: 500.ms).slideX(begin: -0.1),
+                        const SizedBox(height: 16),
                         TextField(
                           controller: _passController,
                           obscureText: obscure,
@@ -121,18 +126,17 @@ class _LoginScreenState extends State<LoginScreen> {
                                     : Icons.visibility_off,
                               ),
                             ),
-                            border: const OutlineInputBorder(
-                              borderRadius: BorderRadius.all(
-                                Radius.circular(16),
-                              ),
-                            ),
                           ),
-                        ),
-                        const SizedBox(height: 8),
+                        ).animate().fadeIn(delay: 600.ms).slideX(begin: 0.1),
+                        const SizedBox(height: 16),
                         Row(
                           children: [
                             Checkbox(
                               value: agreed,
+                              activeColor: const Color(0xFFE53935),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(4),
+                              ),
                               onChanged: (v) =>
                                   setState(() => agreed = v ?? false),
                             ),
@@ -140,12 +144,15 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: Text.rich(
                                 TextSpan(
                                   text: 'I agree to the ',
-                                  style: TextStyle(color: Colors.grey.shade800),
+                                  style: TextStyle(
+                                    color: Colors.grey.shade700,
+                                    fontSize: 13,
+                                  ),
                                   children: [
                                     TextSpan(
                                       text: 'Terms & Conditions',
                                       style: const TextStyle(
-                                        color: Colors.blue,
+                                        color: Color(0xFFE53935),
                                         decoration: TextDecoration.underline,
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -168,12 +175,28 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ),
                           ],
-                        ),
-                        const SizedBox(height: 8),
+                        ).animate().fadeIn(delay: 700.ms),
+                        const SizedBox(height: 24),
                         SizedBox(
                           width: double.infinity,
                           child: FilledButton(
                             onPressed: () async {
+                              if (loading) return;
+
+                              final user = _userController.text.trim();
+                              final pass = _passController.text;
+
+                              if (user.isEmpty || pass.isEmpty) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Please enter both username and password.',
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+
                               if (!agreed) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
@@ -187,9 +210,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                               setState(() => loading = true);
                               try {
-                                final user = _userController.text.trim();
-                                final pass = _passController.text;
-
                                 if (user == 'admin' && pass == 'admin123') {
                                   if (!mounted) return;
                                   Navigator.of(context).pushReplacement(
@@ -202,7 +222,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 }
 
                                 await ApiService.instance.login(
-                                  userName: user,
+                                  username: user,
                                   password: pass,
                                 );
 
@@ -215,8 +235,11 @@ class _LoginScreenState extends State<LoginScreen> {
                               } catch (e) {
                                 if (!context.mounted) return;
                                 final msg = (e is ApiException)
-                                    ? e.message
-                                    : 'User not found or invalid credentials';
+                                    ? (e.statusCode == 401 ||
+                                              e.statusCode == 404
+                                          ? "Invalid credentials"
+                                          : e.message)
+                                    : 'Invalid credentials';
                                 ScaffoldMessenger.of(
                                   context,
                                 ).showSnackBar(SnackBar(content: Text(msg)));
@@ -229,14 +252,15 @@ class _LoginScreenState extends State<LoginScreen> {
                                     height: 20,
                                     width: 20,
                                     child: CircularProgressIndicator(
+                                      color: Colors.white,
                                       strokeWidth: 2,
                                     ),
                                   )
                                 : const Text('Login'),
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        // Removed redundant Public Timeline button from here
+                        ).animate().fadeIn(delay: 800.ms).scale(delay: 900.ms),
+                        const SizedBox(height: 16),
+                        // Removed redundant Public Timeline button from the bottom
                       ],
                     ),
                   ),

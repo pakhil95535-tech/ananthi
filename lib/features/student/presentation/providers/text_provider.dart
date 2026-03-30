@@ -9,11 +9,19 @@ class TextProvider with ChangeNotifier {
   List<TextModel> get texts => _texts;
   bool get isLoading => _isLoading;
 
-  Future<void> createText(String content) async {
+  Future<void> createText({
+    required String content,
+    required String backgroundColor,
+    required String textColor,
+  }) async {
     _isLoading = true;
     notifyListeners();
     try {
-      await ApiService.instance.createText(content);
+      await ApiService.instance.createText(
+        content: content,
+        backgroundColor: backgroundColor,
+        textColor: textColor,
+      );
       await fetchTexts();
     } finally {
       _isLoading = false;

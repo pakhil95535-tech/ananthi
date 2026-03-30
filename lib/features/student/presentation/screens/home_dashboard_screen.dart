@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'profile_screen.dart';
 import 'upload_asset_screen.dart';
 import 'assets_screen.dart';
 import '../../../../core/widgets/app_drawer.dart';
 import 'text_files_screen.dart';
+import 'public_timeline_screen.dart';
 
 class HomeDashboardScreen extends StatelessWidget {
   const HomeDashboardScreen({super.key});
@@ -16,10 +18,19 @@ class HomeDashboardScreen extends StatelessWidget {
         centerTitle: true,
         title: Image.asset(
           'assets/avanthi.png',
-          height: 100,
+          height: 50,
           fit: BoxFit.contain,
         ),
         actions: [
+          IconButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const PublicTimelineScreen()),
+              );
+            },
+            icon: const Icon(Icons.public_rounded),
+            tooltip: 'Public View',
+          ),
           IconButton(
             onPressed: () {
               Navigator.of(
@@ -31,70 +42,62 @@ class HomeDashboardScreen extends StatelessWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
-          const SizedBox(height: 4),
-          Card(
-            elevation: 2,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
-                  Text(
-                    'Welcome to Avanthi Engineering College',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-                  ),
-                  SizedBox(height: 6),
-                  Text('Access uploads and your media library using the menu.'),
-                ],
-              ),
-            ),
-          ),
           const SizedBox(height: 12),
           Text(
-            'Upload, manage and stream your videos securely with real-time progress and cloud storage.',
-            style: TextStyle(color: Colors.grey.shade700, fontSize: 16),
-          ),
-          const SizedBox(height: 16),
+            'Welcome to',
+            style: TextStyle(
+              color: Colors.grey.shade600,
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+            ),
+          ).animate().fadeIn().slideY(begin: 0.2),
+          const Text(
+            'Avanthi Engineering College',
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.8,
+              color: Color(0xFFE53935),
+            ),
+          ).animate().fadeIn(delay: 100.ms).slideY(begin: 0.2),
+          const SizedBox(height: 24),
           _PrimaryTile(
             color: const Color(0xFFFFEBEE),
             icon: Icons.cloud_upload_outlined,
             title: 'Upload Video',
-            subtitle: 'Drag and drop or select files to upload securely.',
+            subtitle: 'Securely upload your educational media.',
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const UploadAssetScreen()),
               );
             },
-          ),
-          const SizedBox(height: 16),
+          ).animate().fadeIn(delay: 200.ms).slideX(begin: -0.1),
+          const SizedBox(height: 20),
           _PrimaryTile(
-            color: const Color(0xFFFFE5E5),
+            color: Colors.white,
             icon: Icons.video_library_outlined,
             title: 'My Videos',
-            subtitle: 'Access and organize your entire video library.',
+            subtitle: 'Organize and manage your library.',
             onTap: () {
               Navigator.of(
                 context,
               ).push(MaterialPageRoute(builder: (_) => const AssetsScreen()));
             },
-          ),
-          const SizedBox(height: 16),
+          ).animate().fadeIn(delay: 350.ms).slideX(begin: 0.1),
+          const SizedBox(height: 20),
           _PrimaryTile(
-            color: const Color(0xFFE3F2FD),
+            color: Colors.white,
             icon: Icons.text_snippet_outlined,
             title: 'My Text Files',
-            subtitle: 'Access and view your text documents.',
+            subtitle: 'Access and view your documents.',
             onTap: () {
-              Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const TextFilesScreen()));
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const TextFilesScreen()),
+              );
             },
-          ),
+          ).animate().fadeIn(delay: 500.ms).slideX(begin: -0.1),
         ],
       ),
     );
@@ -117,54 +120,66 @@ class _PrimaryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: color,
-      borderRadius: BorderRadius.circular(20),
-      elevation: 2,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.06),
-                      blurRadius: 12,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
+    return Container(
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.grey.shade100),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(24),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            child: Row(
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    color: color == Colors.white
+                        ? const Color(0xFFFFEBEE)
+                        : Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  padding: const EdgeInsets.all(14),
+                  child: Icon(icon, size: 28, color: const Color(0xFFE53935)),
                 ),
-                padding: const EdgeInsets.all(12),
-                child: Icon(icon, size: 30, color: Colors.black87),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
+                const SizedBox(width: 20),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.4,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: TextStyle(color: Colors.grey.shade700),
-                    ),
-                  ],
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 14,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const Icon(Icons.chevron_right),
-            ],
+                Icon(Icons.chevron_right_rounded, color: Colors.grey.shade400),
+              ],
+            ),
           ),
         ),
       ),

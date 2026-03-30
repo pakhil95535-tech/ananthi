@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
@@ -15,8 +16,12 @@ class ApiService {
   static final ApiService instance = ApiService._();
 
   Uri _uri(String path) {
+    String base = ApiConfig.baseUrl;
+    if (base.endsWith('/')) {
+      base = base.substring(0, base.length - 1);
+    }
     final normalized = path.startsWith('/') ? path : '/$path';
-    return Uri.parse('${ApiConfig.baseUrl}$normalized');
+    return Uri.parse('$base$normalized');
   }
 
   Future<Map<String, String>> _authJsonHeaders() async {
@@ -63,22 +68,29 @@ class ApiService {
     if (code >= 200 && code < 300) {
       return body;
     } else {
+      if (kDebugMode) print('API Error (${res.request?.url}): $code - $body');
       final msg = (body is Map && body['message'] != null)
           ? body['message']
           : (code == 404
-                ? 'Not Found (404) – verify the endpoint path and method'
+                ? 'Not Found (404) – verify the endpoint path and method: ${res.request?.url}'
                 : 'HTTP $code');
       throw ApiException(code, msg.toString());
     }
   }
 
   // Text Content
-  Future<void> createText(String content) async {
+  Future<void> createText({
+    required String content,
+    required String backgroundColor,
+    required String textColor,
+  }) async {
     final res = await http.post(
       _uri(ApiConfig.texts),
       headers: await _authJsonHeaders(),
       body: json.encode({
         'content': content,
+        'backgroundColor': backgroundColor,
+        'textColor': textColor,
       }),
     );
     await _handleResponse(res, isTextApi: true);
@@ -107,27 +119,34 @@ class ApiService {
 
   // Authentication
   Future<void> signup({
-    required String userName,
+    required String name,
+    required String username,
     required String email,
     required String password,
   }) async {
     try {
+      final body = json.encode({
+        'name': name,
+        'userName': username,
+        'email': email,
+        'password': password,
+      });
+      if (kDebugMode) print('Signup Request: $body');
       final res = await http.post(
         _uri('/auth/signup'),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
         },
-        body: json.encode({
-          'userName': userName,
-          'email': email,
-          'password': password,
-        }),
+        body: body,
       );
       await _handleResponse(res, skip401Redirect: true);
     } catch (e) {
       if (e is SocketException) {
-        throw ApiException(0, 'Connection failed. Please check your internet connection and try again.');
+        throw ApiException(
+          0,
+          'Connection failed. Please check your internet connection and try again.',
+        );
       }
       if (e.toString().contains('Failed to fetch')) {
         throw ApiException(
@@ -140,21 +159,25 @@ class ApiService {
   }
 
   Future<void> login({
-    required String userName,
+    required String username,
     required String password,
   }) async {
     try {
+      final body = jsonEncode({
+        'userName': username,
+        'email': username,
+        'password': password,
+      });
+      if (kDebugMode) print('Login Request: $body');
       final res = await http.post(
         _uri('/auth/login'),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
         },
-        body: json.encode({'userName': userName, 'password': password}),
+        body: body,
       );
       final data = await _handleResponse(res, skip401Redirect: true);
-
-      print('[LOGIN] Response body: $data');
 
       // 1. Try extracting token from set-cookie header (jwt=<token>)
       String? token;
@@ -173,7 +196,19 @@ class ApiService {
       }
 
       if (token != null && token.isNotEmpty) {
-        await SessionService.instance.saveToken(token);
+        String? resUser;
+        String? resEmail;
+        if (data is Map && data['user'] != null) {
+          final u = data['user'];
+          resUser = u['userName']?.toString() ?? u['name']?.toString();
+          resEmail = u['email']?.toString();
+        }
+        
+        await SessionService.instance.saveSession(
+          token: token,
+          userName: resUser ?? username,
+          email: resEmail ?? username, // Fallback to login input
+        );
       }
     } catch (e) {
       if (e.toString().contains('Failed to fetch')) {
@@ -199,10 +234,7 @@ class ApiService {
     await SessionService.instance.clear();
   }
 
-  Future<dynamic> me() async {
-    final res = await http.get(_uri('/me'), headers: await _authJsonHeaders());
-    return _handleResponse(res);
-  }
+  // User Info (Handled via SessionService locally as /me is unavailable)
 
   // Videos
   Future<List<Video>> getPublicVideos() async {
@@ -263,8 +295,16 @@ class ApiService {
     await _handleResponse(res);
   }
 
-  Future<void> uploadVideo({required String title, required File file}) async {
-    final request = http.MultipartRequest('POST', _uri('/api/videos/upload'));
+  Future<void> uploadVideo({
+    required String title,
+    required File file,
+    Function(double)? onProgress,
+  }) async {
+    final request = MultipartRequestWithProgress(
+      'POST',
+      _uri('/api/videos/upload'),
+      onProgress: onProgress,
+    );
     final token = await SessionService.instance.getToken();
     if (token != null && token.isNotEmpty) {
       request.headers['Authorization'] = 'Bearer $token';
@@ -288,8 +328,13 @@ class ApiService {
     required String title,
     required Uint8List bytes,
     required String fileName,
+    Function(double)? onProgress,
   }) async {
-    final request = http.MultipartRequest('POST', _uri('/api/videos/upload'));
+    final request = MultipartRequestWithProgress(
+      'POST',
+      _uri('/api/videos/upload'),
+      onProgress: onProgress,
+    );
     final token = await SessionService.instance.getToken();
     if (token != null && token.isNotEmpty) {
       request.headers['Authorization'] = 'Bearer $token';
@@ -331,6 +376,33 @@ class ApiService {
       default:
         return MediaType('application', 'octet-stream');
     }
+  }
+}
+
+class MultipartRequestWithProgress extends http.MultipartRequest {
+  final Function(double)? onProgress;
+
+  MultipartRequestWithProgress(super.method, super.url, {this.onProgress});
+
+  @override
+  http.ByteStream finalize() {
+    final byteStream = super.finalize();
+    if (onProgress == null) return byteStream;
+
+    final total = contentLength;
+    int bytesRead = 0;
+
+    final transformer = StreamTransformer.fromHandlers(
+      handleData: (List<int> data, EventSink<List<int>> sink) {
+        bytesRead += data.length;
+        if (total > 0) {
+          onProgress!(bytesRead / total);
+        }
+        sink.add(data);
+      },
+    );
+
+    return http.ByteStream(byteStream.transform(transformer));
   }
 }
 
